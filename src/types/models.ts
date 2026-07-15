@@ -9,6 +9,19 @@ export type CertificationEnvironment = 'QA' | 'PRODUCTION';
 export type CertificationStatus = 'PENDING' | 'PASSED' | 'FAILED';
 export type AuditAction = 'CREATE' | 'UPDATE' | 'DELETE' | 'WIZARD_CREATE' | 'ASSIGN_PRODUCER' | 'CERTIFY' | 'EMIT_PREVIEW' | 'STATUS_CHANGE';
 export type DocumentMaskType = 'POLIZA' | 'RECIBO' | 'SINIESTRO' | 'COTIZACION' | 'OTRO';
+export type UserRole = 'ADMIN' | 'PRODUCT_MANAGER' | 'VIEWER' | 'AUDITOR';
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  fullName: string;
+  role: UserRole;
+}
+
+export interface AuthResponse {
+  accessToken: string;
+  user: AuthUser;
+}
 
 // MasterBranch
 export interface MasterBranch {

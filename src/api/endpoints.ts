@@ -6,8 +6,19 @@ import type {
   CreateMasterBranchDto, CreateMasterBranchWizardDto, CreateInternalBranchDto,
   SetupInternalBranchDto, CreateInternalCoverageWithTariffDto,
   CreateCoverageMasterDto, CreateProductWizardDto, AssignProducersDto,
-  CertifyProductDto, CreateProducerDto,
+  CertifyProductDto, CreateProducerDto, AuthResponse, AuthUser, UserRole,
 } from '../types/models';
+
+// Auth
+export const login = (data: { email: string; password: string }) =>
+  apiClient.post<AuthResponse>('/auth/login', data);
+export const signup = (data: {
+  email: string;
+  password: string;
+  fullName: string;
+  role?: UserRole;
+}) => apiClient.post<AuthResponse>('/auth/signup', data);
+export const getMe = () => apiClient.get<AuthUser & { isActive: boolean; createdAt: string }>('/auth/me');
 
 // Health
 export const healthCheck = () => apiClient.get<{ status: string; timestamp: string }>('/health');

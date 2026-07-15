@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import {
   Box, Drawer, AppBar, Toolbar, Typography, List, ListItemButton,
-  ListItemIcon, ListItemText, IconButton, Chip, Divider,
+  ListItemIcon, ListItemText, IconButton, Chip, Divider, Button,
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import DashboardIcon from '@mui/icons-material/Dashboard';
@@ -14,8 +14,8 @@ import InventoryIcon from '@mui/icons-material/Inventory';
 import PeopleIcon from '@mui/icons-material/People';
 import StorageIcon from '@mui/icons-material/Storage';
 import HistoryIcon from '@mui/icons-material/History';
-import KeyIcon from '@mui/icons-material/Key';
-import UserAuthDialog from '../components/UserAuthDialog';
+import LogoutIcon from '@mui/icons-material/Logout';
+import PersonIcon from '@mui/icons-material/Person';
 import { useAuth } from '../context/AuthContext';
 
 const DRAWER_WIDTH = 260;
@@ -40,10 +40,16 @@ const navItems: NavItem[] = [
 
 export default function MainLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [authDialogOpen, setAuthDialogOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const { userId, isAuthenticated } = useAuth();
+  const { user, logout, canWrite, hasRole } = useAuth();
+
+  const visibleNav = navItems.filter((item) => {
+    if (item.path === '/audit') {
+      return hasRole('ADMIN', 'AUDITOR', 'PRODUCT_MANAGER');
+    }
+    return true;
+  });
 
   const drawerContent = (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
@@ -57,7 +63,7 @@ export default function MainLayout() {
       </Box>
       <Divider sx={{ borderColor: 'rgba(255,255,255,0.12)' }} />
       <List sx={{ flex: 1, py: 1 }}>
-        {navItems.map((item) => (
+        {visibleNav.map((item) => (
           <ListItemButton
             key={item.path}
             selected={location.pathname === item.path}
@@ -76,23 +82,29 @@ export default function MainLayout() {
       </List>
       <Divider sx={{ borderColor: 'rgba(255,255,255,0.12)' }} />
       <Box sx={{ p: 2 }}>
-        <ListItemButton
-          onClick={() => setAuthDialogOpen(true)}
-          sx={{ borderRadius: 1, px: 1 }}
+        <Box sx={{ px: 1, mb: 1 }}>
+          <Typography variant="body2" noWrap>
+            {user?.fullName}
+          </Typography>
+          <Typography variant="caption" sx={{ opacity: 0.7 }} noWrap>
+            {user?.email}
+          </Typography>
+          <Typography variant="caption" display="block" sx={{ color: '#4ade80', mt: 0.5 }}>
+            {user?.role}
+            {!canWrite ? ' · solo lectura' : ''}
+          </Typography>
+        </Box>
+        <Button
+          fullWidth
+          startIcon={<LogoutIcon />}
+          onClick={() => {
+            logout();
+            navigate('/login');
+          }}
+          sx={{ color: 'inherit', justifyContent: 'flex-start', textTransform: 'none' }}
         >
-          <ListItemIcon sx={{ color: 'inherit', minWidth: 40 }}>
-            <KeyIcon />
-          </ListItemIcon>
-          <Box>
-            <Typography variant="body2">X-User-Id</Typography>
-            <Typography variant="caption" sx={{
-              color: isAuthenticated ? '#4ade80' : '#f87171',
-              fontSize: '0.75rem',
-            }}>
-              {isAuthenticated ? userId : 'No configurado'}
-            </Typography>
-          </Box>
-        </ListItemButton>
+          Cerrar sesión
+        </Button>
       </Box>
     </Box>
   );
@@ -121,27 +133,19 @@ export default function MainLayout() {
           <Typography variant="h6" sx={{ flex: 1 }}>
             {navItems.find((i) => i.path === location.pathname)?.label || 'Product Builder'}
           </Typography>
-          {isAuthenticated ? (
-            <Chip
-              icon={<KeyIcon />}
-              label={userId}
-              color="success"
-              size="small"
-              variant="outlined"
-              onClick={() => setAuthDialogOpen(true)}
-            />
-          ) : (
-            <Chip
-              label="Sin ID"
-              color="error"
-              size="small"
-              onClick={() => setAuthDialogOpen(true)}
-            />
+          {!canWrite && (
+            <Chip label="Solo lectura" size="small" sx={{ mr: 1 }} />
           )}
+          <Chip
+            icon={<PersonIcon />}
+            label={`${user?.fullName ?? ''} · ${user?.role ?? ''}`}
+            color="primary"
+            size="small"
+            variant="outlined"
+          />
         </Toolbar>
       </AppBar>
 
-      {/* Mobile drawer */}
       <Drawer
         variant="temporary"
         open={mobileOpen}
@@ -158,7 +162,6 @@ export default function MainLayout() {
         {drawerContent}
       </Drawer>
 
-      {/* Desktop drawer — width on root reserves space so content is not overlapped */}
       <Drawer
         variant="permanent"
         open
@@ -175,7 +178,6 @@ export default function MainLayout() {
         {drawerContent}
       </Drawer>
 
-      {/* Main content */}
       <Box
         component="main"
         sx={{
@@ -193,8 +195,6 @@ export default function MainLayout() {
       >
         <Outlet />
       </Box>
-
-      <UserAuthDialog open={authDialogOpen} onClose={() => setAuthDialogOpen(false)} />
     </Box>
   );
 }

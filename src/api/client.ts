@@ -10,9 +10,9 @@ const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use((config) => {
-  const userId = localStorage.getItem('x-user-id');
-  if (userId && config.method && !['get', 'head', 'options'].includes(config.method)) {
-    config.headers['X-User-Id'] = userId;
+  const token = localStorage.getItem('access_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
@@ -21,7 +21,14 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      console.error('Error 401 - X-User-Id header required for mutations');
+      const url = String(error.config?.url || '');
+      if (!url.includes('/auth/login') && !url.includes('/auth/signup')) {
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('auth_user');
+        if (!window.location.pathname.startsWith('/login')) {
+          window.location.href = '/login';
+        }
+      }
     }
     return Promise.reject(error);
   }
