@@ -11,6 +11,7 @@ import type { MasterBranch } from '../../types/models';
 import StatusChip from '../../components/StatusChip';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorAlert from '../../components/ErrorAlert';
+import { formatDateRange } from '../../utils/formatDate';
 
 export default function BranchDetailPage() {
   const { id } = useParams();
@@ -66,7 +67,7 @@ export default function BranchDetailPage() {
               </AccordionSummary>
               <AccordionDetails>
                 <Grid container spacing={2} sx={{ mb: 2 }}>
-                  <Grid size={3}><Typography variant="caption" color="text.secondary">Vigente</Typography><Typography>{cov.validFrom} → {cov.validTo}</Typography></Grid>
+                  <Grid size={3}><Typography variant="caption" color="text.secondary">Vigente</Typography><Typography>{formatDateRange(cov.validFrom, cov.validTo)}</Typography></Grid>
                 </Grid>
                 {cov.tariffs && cov.tariffs.length > 0 && (
                   <>
@@ -85,7 +86,7 @@ export default function BranchDetailPage() {
                             <TableRow key={tar.id}>
                               <TableCell>{tar.code}</TableCell>
                               <TableCell>{tar.name}</TableCell>
-                              <TableCell>{tar.validFrom} → {tar.validTo}</TableCell>
+                              <TableCell>{formatDateRange(tar.validFrom, tar.validTo)}</TableCell>
                             </TableRow>
                           ))}
                         </TableBody>

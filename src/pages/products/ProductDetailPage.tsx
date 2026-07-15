@@ -18,6 +18,7 @@ import {
 } from '../../api/endpoints';
 import type { Product, EmitPreview, Producer } from '../../types/models';
 import StatusChip from '../../components/StatusChip';
+import { formatDate, formatDateRange } from '../../utils/formatDate';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorAlert from '../../components/ErrorAlert';
 
@@ -149,7 +150,7 @@ export default function ProductDetailPage() {
           <Grid size={3}><Typography variant="caption" color="text.secondary">Ramo Maestro</Typography><Typography>{product.masterBranch?.name || product.masterBranchId}</Typography></Grid>
           <Grid size={3}><Typography variant="caption" color="text.secondary">Ramo Interno</Typography><Typography>{product.internalBranch?.name || product.internalBranchId}</Typography></Grid>
           <Grid size={3}><Typography variant="caption" color="text.secondary">Moneda</Typography><Typography>{product.currency?.code || product.currencyId}</Typography></Grid>
-          <Grid size={3}><Typography variant="caption" color="text.secondary">Vigencia</Typography><Typography>{product.contractValidFrom} → {product.contractValidTo}</Typography></Grid>
+          <Grid size={3}><Typography variant="caption" color="text.secondary">Vigencia</Typography><Typography>{formatDateRange(product.contractValidFrom, product.contractValidTo)}</Typography></Grid>
           <Grid size={3}><Typography variant="caption" color="text.secondary">Emisión Rápida</Typography><Typography>{product.allowsQuickEmission ? 'Sí' : 'No'}</Typography></Grid>
           <Grid size={3}><Typography variant="caption" color="text.secondary">Frecuencia Renovación</Typography><Typography>{product.renewalFrequency}</Typography></Grid>
         </Grid>
@@ -179,7 +180,7 @@ export default function ProductDetailPage() {
                 <>
                   <StatusChip status={qaRun.status} />
                   <Typography variant="body2" sx={{ mt: 1 }}>{qaRun.notes || 'Sin notas'}</Typography>
-                  <Typography variant="caption" color="text.secondary">Certificado: {qaRun.certifiedAt || 'Pendiente'}</Typography>
+                  <Typography variant="caption" color="text.secondary">Certificado: {qaRun.certifiedAt ? formatDate(qaRun.certifiedAt) : 'Pendiente'}</Typography>
                 </>
               ) : (
                 <Typography variant="body2" color="text.secondary">Sin certificar</Typography>
@@ -193,7 +194,7 @@ export default function ProductDetailPage() {
                 <>
                   <StatusChip status={prodRun.status} />
                   <Typography variant="body2" sx={{ mt: 1 }}>{prodRun.notes || 'Sin notas'}</Typography>
-                  <Typography variant="caption" color="text.secondary">Certificado: {prodRun.certifiedAt || 'Pendiente'}</Typography>
+                  <Typography variant="caption" color="text.secondary">Certificado: {prodRun.certifiedAt ? formatDate(prodRun.certifiedAt) : 'Pendiente'}</Typography>
                 </>
               ) : (
                 <Typography variant="body2" color="text.secondary">Sin certificar</Typography>
@@ -214,7 +215,7 @@ export default function ProductDetailPage() {
               </AccordionSummary>
               <AccordionDetails>
                 <Grid container spacing={2}>
-                  <Grid size={4}><Typography variant="caption" color="text.secondary">Vigencia</Typography><Typography>{pc.validFrom} → {pc.validTo}</Typography></Grid>
+                  <Grid size={4}><Typography variant="caption" color="text.secondary">Vigencia</Typography><Typography>{formatDateRange(pc.validFrom, pc.validTo)}</Typography></Grid>
                   <Grid size={4}><Typography variant="caption" color="text.secondary">Coverage Master ID</Typography><Typography>{pc.coverageMasterId}</Typography></Grid>
                   <Grid size={4}><Typography variant="caption" color="text.secondary">Internal Coverage ID</Typography><Typography>{pc.internalCoverageId}</Typography></Grid>
                 </Grid>
@@ -225,7 +226,7 @@ export default function ProductDetailPage() {
                       <Grid size={3}><Typography variant="caption" color="text.secondary">Suma Mínima</Typography><Typography>{pc.tariff.minSumInsured}</Typography></Grid>
                       <Grid size={3}><Typography variant="caption" color="text.secondary">Suma Máxima</Typography><Typography>{pc.tariff.maxSumInsured}</Typography></Grid>
                       <Grid size={3}><Typography variant="caption" color="text.secondary">Prima</Typography><Typography>{pc.tariff.premium}</Typography></Grid>
-                      <Grid size={3}><Typography variant="caption" color="text.secondary">Vigencia</Typography><Typography>{pc.tariff.validFrom} → {pc.tariff.validTo}</Typography></Grid>
+                      <Grid size={3}><Typography variant="caption" color="text.secondary">Vigencia</Typography><Typography>{formatDateRange(pc.tariff.validFrom, pc.tariff.validTo)}</Typography></Grid>
                     </Grid>
                   </Box>
                 )}

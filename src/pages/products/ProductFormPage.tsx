@@ -8,10 +8,12 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import {
-  createProductWizard, getBranches, getInternalBranches,
+  createProductWizard, getBranches, getInternalBranches, getInternalCoverages,
   getCurrencies, getCoverageMasters,
 } from '../../api/endpoints';
-import type { MasterBranch, InternalBranch, Currency, CoverageMaster } from '../../types/models';
+import type {
+  MasterBranch, InternalBranch, InternalCoverage, Currency, CoverageMaster,
+} from '../../types/models';
 
 interface Props {
   wizard?: boolean;
@@ -35,6 +37,7 @@ export default function ProductFormPage({ wizard: _wizard }: Props) {
 
   const [masterBranches, setMasterBranches] = useState<MasterBranch[]>([]);
   const [internalBranches, setInternalBranches] = useState<InternalBranch[]>([]);
+  const [internalCoverages, setInternalCoverages] = useState<InternalCoverage[]>([]);
   const [currencies, setCurrencies] = useState<Currency[]>([]);
   const [coverageMasters, setCoverageMasters] = useState<CoverageMaster[]>([]);
 
@@ -62,11 +65,13 @@ export default function ProductFormPage({ wizard: _wizard }: Props) {
     Promise.all([
       getBranches(),
       getInternalBranches(),
+      getInternalCoverages(),
       getCurrencies(),
       getCoverageMasters(),
-    ]).then(([mb, ib, cur, cm]) => {
+    ]).then(([mb, ib, ic, cur, cm]) => {
       setMasterBranches(mb.data);
       setInternalBranches(ib.data);
+      setInternalCoverages(ic.data);
       setCurrencies(cur.data);
       setCoverageMasters(cm.data);
     }).catch(() => {});
@@ -75,6 +80,50 @@ export default function ProductFormPage({ wizard: _wizard }: Props) {
   const filteredInternalBranches = internalBranches.filter(
     (ib) => !masterBranchId || ib.masterBranchId === Number(masterBranchId)
   );
+
+  const filteredCoverageMasters = coverageMasters.filter(
+    (cm) =>
+      (!masterBranchId || cm.masterBranchId === Number(masterBranchId)) &&
+      (!internalBranchId || cm.internalBranchId === Number(internalBranchId))
+  );
+
+  /** Options for Cobertura Interna: by ramo interno + always include the one linked by reaseguro */
+  const getInternalCoverageOptions = (cov: CoverageEntry): InternalCoverage[] => {
+    const byBranch = internalCoverages.filter(
+      (ic) => !internalBranchId || ic.internalBranchId === Number(internalBranchId)
+    );
+
+    const linkedCm = coverageMasters.find((cm) => cm.id === cov.coverageMasterId);
+    const linked =
+      linkedCm?.internalCoverage ??
+      internalCoverages.find((ic) => ic.id === linkedCm?.internalCoverageId);
+
+    if (!linked) return byBranch;
+
+    if (byBranch.some((ic) => ic.id === linked.id)) return byBranch;
+
+    // Build a minimal option if API nested object exists but wasn't in the list
+    const linkedOption: InternalCoverage =
+      'code' in linked && 'name' in linked
+        ? (linked as InternalCoverage)
+        : {
+            id: linkedCm!.internalCoverageId,
+            internalBranchId: linkedCm!.internalBranchId,
+            masterCoverageId: linkedCm!.masterCoverageId,
+            code: 0,
+            name: `Cobertura #${linkedCm!.internalCoverageId}`,
+            coverageGroup: null,
+            sumInsuredRequiredAtLevel: false,
+            treatmentType: 'EXTR_SUMA_PRIMA' as InternalCoverage['treatmentType'],
+            appliesWhen: 'PRIMERA_PRIMA' as InternalCoverage['appliesWhen'],
+            calculationForm: 'SOBPECER',
+            sumForm: 'SOBPECER',
+            createdAt: '',
+            updatedAt: '',
+          };
+
+    return [linkedOption, ...byBranch];
+  };
 
   const addCoverage = () => {
     setCoverages([...coverages, {
@@ -96,6 +145,37 @@ export default function ProductFormPage({ wizard: _wizard }: Props) {
   const updateCoverage = (idx: number, field: keyof CoverageEntry, value: any) => {
     const updated = [...coverages];
     (updated[idx] as any)[field] = value;
+    setCoverages(updated);
+  };
+
+  const selectCoverageMaster = (idx: number, coverageMasterId: number) => {
+    const cm = coverageMasters.find((c) => c.id === coverageMasterId);
+    const linkedCoverage =
+      cm?.internalCoverage ??
+      internalCoverages.find((ic) => ic.id === cm?.internalCoverageId);
+
+    const updated = [...coverages];
+    updated[idx] = {
+      ...updated[idx],
+      coverageMasterId,
+      internalCoverageId: cm?.internalCoverageId ?? 0,
+      name:
+        updated[idx].name ||
+        cm?.masterCoverage?.name ||
+        linkedCoverage?.name ||
+        '',
+    };
+    setCoverages(updated);
+  };
+
+  const selectInternalCoverage = (idx: number, internalCoverageId: number) => {
+    const ic = internalCoverages.find((c) => c.id === internalCoverageId);
+    const updated = [...coverages];
+    updated[idx] = {
+      ...updated[idx],
+      internalCoverageId,
+      name: updated[idx].name || ic?.name || '',
+    };
     setCoverages(updated);
   };
 
@@ -270,18 +350,53 @@ export default function ProductFormPage({ wizard: _wizard }: Props) {
                   onChange={(e) => updateCoverage(idx, 'name', e.target.value)} />
               </Grid>
               <Grid size={{ xs: 12, sm: 4 }}>
-                <TextField label="Coverage Master" select fullWidth required value={cov.coverageMasterId}
-                  onChange={(e) => updateCoverage(idx, 'coverageMasterId', Number(e.target.value))}>
-                  {coverageMasters.map((cm) => (
+                <TextField
+                  label="Registro de Reaseguro"
+                  select
+                  fullWidth
+                  required
+                  value={cov.coverageMasterId || ''}
+                  onChange={(e) => selectCoverageMaster(idx, Number(e.target.value))}
+                >
+                  {filteredCoverageMasters.length === 0 && (
+                    <MenuItem disabled value="">
+                      Sin registros de reaseguro
+                    </MenuItem>
+                  )}
+                  {filteredCoverageMasters.map((cm) => (
                     <MenuItem key={cm.id} value={cm.id}>
-                      {cm.masterCoverage?.name || `ID: ${cm.id}`}
+                      {cm.masterCoverage?.name
+                        || cm.internalCoverage?.name
+                        || `Registro #${cm.id}`}
                     </MenuItem>
                   ))}
                 </TextField>
               </Grid>
               <Grid size={{ xs: 12, sm: 4 }}>
-                <TextField label="Internal Coverage ID" type="number" fullWidth required value={cov.internalCoverageId}
-                  onChange={(e) => updateCoverage(idx, 'internalCoverageId', Number(e.target.value))} />
+                <TextField
+                  label="Cobertura Interna"
+                  select
+                  fullWidth
+                  required
+                  value={cov.internalCoverageId || ''}
+                  onChange={(e) => selectInternalCoverage(idx, Number(e.target.value))}
+                  helperText={
+                    getInternalCoverageOptions(cov).length === 0
+                      ? 'Crea coberturas internas para este ramo, o elige un registro de reaseguro homologado'
+                      : undefined
+                  }
+                >
+                  {getInternalCoverageOptions(cov).length === 0 && (
+                    <MenuItem disabled value="">
+                      Sin coberturas internas disponibles
+                    </MenuItem>
+                  )}
+                  {getInternalCoverageOptions(cov).map((ic) => (
+                    <MenuItem key={ic.id} value={ic.id}>
+                      {ic.name}{ic.code ? ` (código ${ic.code})` : ''}
+                    </MenuItem>
+                  ))}
+                </TextField>
               </Grid>
               <Grid size={{ xs: 12, sm: 3 }}>
                 <TextField label="Vig. Desde" type="date" fullWidth required

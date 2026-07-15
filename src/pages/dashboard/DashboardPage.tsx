@@ -109,7 +109,7 @@ export default function DashboardPage() {
               { step: 'Reaseguro (Coverage Master)', path: '/coverage-master/new' },
               { step: 'Producto (Wizard)', path: '/products/wizard' },
               { step: 'Asignar Productores', path: '/products' },
-              { step: 'Certificar (QA → Production)', path: '/products' },
+              /* { step: 'Certificar (QA → Production)', path: '/products' }, */
             ].map((item, i) => (
               <li key={i}>
                 <Button size="small" onClick={() => navigate(item.path)} sx={{ textTransform: 'none' }}>

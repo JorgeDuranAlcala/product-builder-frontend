@@ -11,6 +11,7 @@ import type { AuditLog } from '../../types/models';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorAlert from '../../components/ErrorAlert';
 import EmptyState from '../../components/EmptyState';
+import { formatDateTime } from '../../utils/formatDate';
 
 const actionColors: Record<string, 'info' | 'success' | 'error' | 'warning' | 'default'> = {
   CREATE: 'success',
@@ -105,7 +106,7 @@ export default function AuditListPage() {
                 {logs.map((log) => (
                   <>
                     <TableRow key={log.id} hover>
-                      <TableCell>{new Date(log.createdAt).toLocaleString('es-AR')}</TableCell>
+                      <TableCell>{formatDateTime(log.createdAt)}</TableCell>
                       <TableCell>{log.userId}</TableCell>
                       <TableCell>
                         <Chip label={log.action} size="small" color={actionColors[log.action] || 'default'} variant="outlined" />
